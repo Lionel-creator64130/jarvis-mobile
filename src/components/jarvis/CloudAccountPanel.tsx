@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { cloudConfigured, cloudSignIn, cloudSignOut, cloudSignUp, cloudUser, syncLocalToCloud } from "@/jarvis/cloud";
+import { cloudConfigured, cloudSignIn, cloudSignOut, cloudSignUp, cloudUser, syncLocalToCloud, restoreCloudToLocal } from "@/jarvis/cloud";
 
 export function CloudAccountPanel(){
  const [email,setEmail]=useState("");const [password,setPassword]=useState("");
@@ -14,7 +14,7 @@ export function CloudAccountPanel(){
  {user?<><p className="text-sm text-muted-foreground">Connecté : {user.email||user.id}</p><p className="text-xs text-muted-foreground">La synchronisation envoie une copie des données locales vers votre compte cloud. Elle ne télécharge pas encore les données d'un autre appareil.</p>
  <Button variant="glow" size="touch" disabled={busy} onClick={()=>void run(async()=>{const r=await syncLocalToCloud();setCounts(`${r.conversations} conversations · ${r.messages} messages · ${r.notes} notes · ${r.tasks} tâches`);toast.success("Sauvegarde cloud terminée.")})}>{busy?"Synchronisation…":"Synchroniser cet appareil"}</Button>
  {counts&&<p className="text-xs text-success">{counts}</p>}
- <Button variant="glass" size="touch" disabled={busy} onClick={()=>void run(async()=>{await cloudSignOut();setUser(null);setCounts(null)})}>Se déconnecter</Button></>
+ <Button variant="glass" size="touch" disabled={busy} onClick={()=>void run(async()=>{const r=await restoreCloudToLocal();setCounts(`Récupéré : ${r.conversations} conversations · ${r.messages} messages · ${r.notes} notes · ${r.tasks} tâches`);toast.success("Données cloud fusionnées avec cet appareil.")})}>Récupérer les données cloud</Button><Button variant="glass" size="touch" disabled={busy} onClick={()=>void run(async()=>{await cloudSignOut();setUser(null);setCounts(null)})}>Se déconnecter</Button></>
  :<><p className="text-sm text-muted-foreground">Créez un compte ou connectez-vous pour sauvegarder vos données dans votre espace privé.</p>
  <label className="block space-y-1 text-sm"><span>Adresse e-mail</span><input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} className="h-11 w-full rounded-xl border border-border bg-background px-3" /></label>
  <label className="block space-y-1 text-sm"><span>Mot de passe (8 caractères minimum)</span><input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} className="h-11 w-full rounded-xl border border-border bg-background px-3" /></label>
