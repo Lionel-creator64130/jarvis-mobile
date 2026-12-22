@@ -1,31 +1,51 @@
 # JARVIS MOBILE
 
-Assistant personnel mobile-first pour iPhone et Android, avec priorité au fonctionnement local et à la confidentialité.
+Assistant personnel mobile-first pour iPhone et Android. Le projet est désormais développé et versionné directement dans ce dépôt GitHub.
 
-## État du projet
+## Objectifs
 
-Le code initial a été généré dans Lovable. Le dépôt GitHub a été créé séparément et reçoit maintenant cette base. La synchronisation automatique Lovable ↔ GitHub n'est pas encore configurée.
+- Priorité au fonctionnement local et gratuit.
+- Données personnelles conservées sur l'appareil.
+- Interface futuriste inspirée d'un assistant holographique.
+- Fonctionnement sur iPhone et Android via une application web installable (PWA) dans un premier temps.
 
-## Fonctions présentes dans le code source Lovable
+## Fonctions présentes dans le code
 
-- Interface mobile futuriste avec réacteur central et états idle / listening / thinking / speaking.
+- Interface avec réacteur central et états idle / listening / thinking / speaking.
 - Conversation et historique.
 - Notes, tâches et rappels.
 - Stockage local IndexedDB et export/import JSON.
-- Adaptateur de modèle local WebLLM optionnel (WebGPU), dont le téléchargement est déclenché explicitement par l'utilisateur.
+- Adaptateur IA local WebLLM optionnel (WebGPU), téléchargé uniquement à la demande.
 - Voix via les API vocales du navigateur, selon compatibilité.
 - Recherche web déclenchée explicitement.
 - Structure PWA et support hors ligne.
 
+## Développement local
+
+Prérequis : Node.js 22+ et npm.
+
+```bash
+git clone https://github.com/Lionel-creator64130/jarvis-mobile.git
+cd jarvis-mobile
+npm install
+npm run dev
+```
+
+Commandes utiles :
+
+```bash
+npm run build
+npm test
+npm run lint
+```
+
 ## Limites à vérifier
 
-- La compatibilité des API vocales varie selon iOS, Android et le navigateur. Pas de mot de réveil permanent garanti.
+- La compatibilité des API vocales varie selon iOS, Android et le navigateur. Aucun mot de réveil permanent n'est garanti.
 - L'inférence locale dépend de WebGPU, de la mémoire et des capacités du téléphone.
-- L'installation comme PWA n'est pas équivalente à une application native App Store / Play Store.
-- Le build, les tests et l'installation sur appareils doivent encore être vérifiés.
+- Une PWA installable n'est pas encore une application native publiée sur l'App Store ou le Play Store.
+- Les tests sur appareils réels restent nécessaires.
 
-## Source de développement
+## État
 
-Projet Lovable : https://lovable.dev/projects/9519f7b6-dcb0-45c7-8ff2-8f455d9516dc
-
-Preview : https://id-preview--9519f7b6-dcb0-45c7-8ff2-8f455d9516dc.lovable.app
+Le code source de l'application et ses composants sont transférés dans ce dépôt. La compilation automatique GitHub Actions est en cours de validation.
