@@ -33,4 +33,4 @@ jobs:
             git push
           fi
       - name: Build
-        run: bun run build
+        run: bun run build && bun run build:preview
