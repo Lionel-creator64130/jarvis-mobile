@@ -13,7 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build:preview": "vite build --config vite.spa.config.ts",
-    "desktop:build": "npm run build:preview && electron-builder --win nsis",
+    "desktop:build": "npm run build:preview && electron-builder --win nsis --publish never",
     "desktop:dir": "npm run build:preview && electron-builder --win dir"
   },
   "overrides": {
@@ -133,5 +133,8 @@
       "createStartMenuShortcut": true,
       "shortcutName": "JARVIS"
     }
-  }
+  },
+  "version": "1.0.0",
+  "description": "JARVIS — assistant personnel multiplateforme",
+  "author": "PRATICO"
 }
