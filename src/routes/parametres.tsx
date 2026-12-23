@@ -24,7 +24,6 @@ import { useAssistant } from "@/jarvis/assistant";
 import { buildBackup, parseBackup } from "@/jarvis/backup";
 import { clearAllData, readSnapshot, writeSnapshot } from "@/jarvis/db";
 import { watchVoices } from "@/jarvis/voice";
-import { CloudAccountPanel } from "@/components/jarvis/CloudAccountPanel";
 
 export const Route = createFileRoute("/parametres")({
   head: () => ({
@@ -84,7 +83,6 @@ function Parametres() {
     <Page>
       <PageHeader title="Paramètres" subtitle="Tout est enregistré sur cet appareil." />
       <div className="space-y-4">
-        <CloudAccountPanel />
         <section className="glass space-y-4 rounded-2xl p-4" aria-labelledby="titre-voix">
           <h2 id="titre-voix" className="text-lg font-semibold">Voix</h2>
           <p className="text-sm text-muted-foreground">
