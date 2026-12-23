@@ -455,3 +455,29 @@
     --screen-h: 100dvh;
   }
 }
+
+/* Mobile Safari performance fallback: avoid expensive compositing while navigating. */
+@media (max-width: 767px), (pointer: coarse) {
+  :root {
+    --glass-blur: 0px;
+  }
+  .glass,
+  .glass-soft {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .ambient,
+  .reactor *,
+  .typing-caret::after {
+    animation: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+  .ambient {
+    display: none !important;
+  }
+  .reactor-halo {
+    opacity: 0.45;
+    transform: none !important;
+  }
+}
