@@ -52,7 +52,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="md:pl-24">
         <main
           id="contenu"
-          className="mx-auto w-full max-w-2xl pl-[calc(var(--safe-left)+1rem)] pr-[calc(var(--safe-right)+1rem)] pt-(--safe-top)"
+          className="mx-auto w-full max-w-6xl px-[calc(var(--safe-left)+1rem)] pr-[calc(var(--safe-right)+1rem)] pt-(--safe-top) md:px-10 lg:px-14"
         >
           {storageError ? (
             <p
