@@ -46,6 +46,17 @@ npm run lint
 - Une PWA installable n'est pas encore une application native publiée sur l'App Store ou le Play Store.
 - Les tests sur appareils réels restent nécessaires.
 
+## Application Windows
+
+Une version de bureau Windows est construite avec Electron à partir de la même interface React.
+
+- Développement : `npm install`, puis `npm run build:preview`.
+- Création locale de l'installateur Windows x64 : `npm run desktop:build`.
+- Le programme utilise un stockage local propre au profil Windows ; les données du navigateur mobile ne sont pas automatiquement transférées.
+- L'installateur est généré par le workflow GitHub Actions **JARVIS Windows installer** et publié comme artefact de build (conservation 30 jours).
+
+La version Windows doit encore être validée sur un vrai PC Windows, notamment le micro, la lecture vocale, les routes et la persistance des données.
+
 ## État
 
 Le code source de l'application et ses composants sont transférés dans ce dépôt. La compilation automatique GitHub Actions est en cours de validation.
