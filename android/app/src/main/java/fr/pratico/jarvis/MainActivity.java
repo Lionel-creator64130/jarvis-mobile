@@ -1,0 +1,127 @@
+package fr.pratico.jarvis;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Bundle;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
+public class MainActivity extends Activity {
+    private static final int REQUEST_MIC = 41;
+    private static final int REQUEST_SPEECH = 42;
+    private WebView web;
+    private final Map<String,String> apps = new HashMap<>();
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setStatusBarColor(0xff05030a);
+        getWindow().setNavigationBarColor(0xff05030a);
+        apps.put("whatsapp", "com.whatsapp"); apps.put("youtube", "com.google.android.youtube");
+        apps.put("maps", "com.google.android.apps.maps"); apps.put("google maps", "com.google.android.apps.maps");
+        apps.put("gmail", "com.google.android.gm"); apps.put("chrome", "com.android.chrome");
+        apps.put("spotify", "com.spotify.music"); apps.put("instagram", "com.instagram.android");
+        apps.put("facebook", "com.facebook.katana"); apps.put("photos", "com.google.android.apps.photos");
+        apps.put("galerie", "com.google.android.apps.photos"); apps.put("parametres", "com.android.settings");
+        web = new WebView(this);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
+        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        web.setBackgroundColor(0xff05030a);
+        web.addJavascriptInterface(new JarvisBridge(), "JarvisAndroid");
+        web.setWebViewClient(new WebViewClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest request) {
+                runOnUiThread(() -> request.grant(request.getResources()));
+            }
+        });
+        setContentView(web);
+        web.loadUrl("https://lionel-creator64130.github.io/jarvis-mobile/jarvis.html");
+    }
+
+    private class JarvisBridge {
+        @JavascriptInterface public boolean openApp(String raw) {
+            String key = raw == null ? "" : raw.toLowerCase(Locale.ROOT).trim();
+            String pkg = apps.get(key);
+            if (pkg == null) return false;
+            try {
+                Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
+                if (launch == null) return false;
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(launch);
+                return true;
+            } catch (Exception e) { return false; }
+        }
+        @JavascriptInterface public void dial(String number) {
+            runOnUiThread(() -> startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number)))));
+        }
+        @JavascriptInterface public void openMaps(String query) {
+            runOnUiThread(() -> {
+                Uri uri = Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(query));
+                startActivity(new Intent(Intent.ACTION_VIEW, uri));
+            });
+        }
+        @JavascriptInterface public void openSettings() {
+            runOnUiThread(() -> startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)));
+        }
+        @JavascriptInterface public void startVoiceRecognition() {
+            runOnUiThread(() -> {
+                if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_MIC);
+                    return;
+                }
+                launchSpeech();
+            });
+        }
+    }
+
+    private void launchSpeech() {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) { sendVoiceResult(""); return; }
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR");
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Parlez à JARVIS");
+        try { startActivityForResult(intent, REQUEST_SPEECH); }
+        catch (Exception e) { sendVoiceResult(""); }
+    }
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == REQUEST_MIC) {
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) launchSpeech();
+            else sendVoiceResult("");
+        }
+    }
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_SPEECH) {
+            String heard = "";
+            if (resultCode == RESULT_OK && data != null) {
+                ArrayList<String> matches = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                if (matches != null && !matches.isEmpty()) heard = matches.get(0);
+            }
+            sendVoiceResult(heard);
+        }
+    }
+    private void sendVoiceResult(String heard) {
+        if (web != null) {
+            String safe = org.json.JSONObject.quote(heard);
+            runOnUiThread(() -> web.evaluateJavascript("window.jarvisNativeVoiceResult && window.jarvisNativeVoiceResult(" + safe + ")", null));
+        }
+    }
+    @Override public void onBackPressed() {
+        if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed();
+    }
+}
