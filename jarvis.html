@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>JARVIS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#05030a;--ink:#f6eef0;--red:#ff263d;--panel:#170a11;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;padding:8px 14px}
+h1{margin:0;font-size:20px;letter-spacing:.4em}
+button,input{font:inherit;color:var(--ink);border:1px solid #ff263d66;border-radius:12px;background:var(--panel);padding:10px 14px}
+button.on{background:var(--red);color:#fff}
+canvas{width:100%;height:32vh;flex:none}
+#status{text-align:center;color:var(--red);font-size:14px}
+main{flex:1;min-height:0;overflow:auto;padding:10px 14px}
+.m{margin:0 0 8px;padding:9px 12px;border-radius:14px;background:var(--panel);white-space:pre-wrap;overflow-wrap:anywhere}
+.u{margin-left:15%;border:1px solid #ff263d66}
+.t{display:flex;gap:8px;margin-bottom:8px;align-items:center}.t span{flex:1;overflow-wrap:anywhere}
+.bar{display:flex;gap:8px;padding:8px 14px}input{flex:1;min-width:0}
+</style>
+<header><h1>JARVIS</h1><div><button id="key">Clé</button> <button id="voice">Voix</button> <button id="tab">Tâches</button></div></header>
+<canvas id="c" aria-label="Sphère de foudre"></canvas>
+<div id="status">JARVIS est prêt</div>
+<main id="list" aria-live="polite"></main>
+<div class="bar"><input id="in" placeholder="Écris à JARVIS" autocomplete="off"><button id="mic" aria-label="Parler à JARVIS">🎤</button><button id="go">Envoyer</button></div>
+<script>
+const $=i=>document.getElementById(i);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let chat=load('chat',[]),tasks=load('tasks',[]),voice=load('voice',false),showTasks=false,busy=false,energy=1;
+
+function el(tag,cls,text){const e=document.createElement(tag);e.className=cls;if(text)e.textContent=text;return e}
+function render(){
+  const l=$('list');l.textContent='';
+  if(showTasks){
+    if(!tasks.length)l.append(el('p','','Aucune tâche. Écris-en une ci-dessous.'));
+    tasks.forEach((t,i)=>{const r=el('div','t'),b=el('button','','Terminer');r.append(el('span','',t),b);b.onclick=()=>{tasks.splice(i,1);save('tasks',tasks);render()};l.append(r)});
+  }else{
+    if(!chat.length)l.append(el('p','m','Bonjour. Que puis-je faire pour toi ?'));
+    chat.forEach(m=>l.append(el('div','m'+(m.role==='user'?' u':''),m.content)));
+    l.scrollTop=l.scrollHeight;
+  }
+  $('tab').textContent=showTasks?'Discussion':'Tâches';
+  $('in').placeholder=showTasks?'Nouvelle tâche':'Écris à JARVIS';
+  $('go').textContent=showTasks?'Ajouter':'Envoyer';
+  $('voice').className=voice?'on':'';
+}
+function state(s,e){$('status').textContent=s;energy=e}
+function speak(text){
+  if(!voice||!window.speechSynthesis)return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang='fr-FR';
+  u.onstart=()=>state('JARVIS parle',2.2);u.onend=u.onerror=()=>state('JARVIS est prêt',1);
+  speechSynthesis.speak(u);
+}
+const MODEL='gemini-3.5-flash-lite';
+let apiKey=load('cle','');
+function askKey(){
+  const k=window.prompt('Colle ta clé API Gemini (elle reste sur ce téléphone). Laisse vide pour la supprimer.','');
+  if(k===null)return;
+  apiKey=k.replace(/[\s"'«»]/g,'');save('cle',apiKey);state(apiKey?'Clé enregistrée':'Clé supprimée',1);
+}
+$('key').onclick=askKey;
+async function gemini(rules,history){
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent',{
+    method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},
+    body:JSON.stringify({systemInstruction:{parts:[{text:rules}]},contents:history.map(m=>({role:m.role==='user'?'user':'model',parts:[{text:m.content}]}))})});
+  if(!r.ok){const j=await r.json().catch(()=>null);throw {code:r.status,detail:j?.error?.message}}
+  const d=await r.json();
+  const text=(d.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('').trim();
+  if(!text)throw {code:'vide'};
+  return text;
+}
+async function send(){
+  const text=$('in').value.trim();if(!text||(busy&&!showTasks))return;
+  if(showTasks){$('in').value='';tasks.push(text);save('tasks',tasks);return render()}
+  if(!apiKey){askKey();if(!apiKey)return}
+  $('in').value='';busy=true;chat.push({role:'user',content:text});
+  const history=chat.slice(-12);while(history[0].role!=='user')history.shift();
+  const reply={role:'assistant',content:'…'};chat.push(reply);render();state('JARVIS réfléchit',3);
+  try{
+    const rules='Tu es JARVIS, un assistant personnel. Réponds en français, brièvement, sans markdown. Tâches en cours : '+(tasks.join(' ; ')||'aucune')+'.';
+    reply.content=await gemini(rules,history);state('JARVIS est prêt',1);speak(reply.content);
+  }catch(e){
+    chat.splice(-2);$('in').value=text;
+    state(e.code===429?'Quota atteint, réessaie plus tard':[400,401,403,404].includes(e.code)?'Google refuse ('+e.code+') : '+(e.detail||'sans détail'):'Pas de réponse ('+(e.code||'réseau')+'), réessaie',1);
+  }
+  busy=false;save('chat',chat.slice(-40));render();
+}
+/* Reconnaissance vocale : toucher le micro, parler, le message part tout seul */
+const Reco=window.SpeechRecognition||window.webkitSpeechRecognition;let reco=null;
+$('mic').onclick=()=>{
+  if(!Reco)return state('Micro non pris en charge : ouvre la page dans Chrome',1);
+  if(reco)return reco.stop();
+  if(window.speechSynthesis)speechSynthesis.cancel();
+  let heard='',problem='';
+  reco=new Reco();reco.lang='fr-FR';reco.interimResults=true;
+  reco.onresult=e=>{heard=[...e.results].map(r=>r[0].transcript).join('');$('in').value=heard};
+  reco.onerror=e=>{problem=e.error==='not-allowed'?'Autorise le micro dans les réglages du site':e.error==='no-speech'?'Je n’ai rien entendu':'Micro indisponible ('+e.error+')'};
+  reco.onend=()=>{reco=null;$('mic').className='';state(problem||'JARVIS est prêt',1);if(heard&&!problem)send()};
+  $('mic').className='on';state('JARVIS écoute',2.5);reco.start();
+};
+$('go').onclick=send;$('in').onkeydown=e=>{if(e.key==='Enter')send()};
+$('tab').onclick=()=>{showTasks=!showTasks;render()};
+$('voice').onclick=()=>{voice=!voice;save('voice',voice);if(!voice&&window.speechSynthesis){speechSynthesis.cancel();state('JARVIS est prêt',1)}render();speak('Voix activée')};
+
+/* Sphère de foudre */
+let seed=11;const rnd=(a=0,b=1)=>a+(b-a)*((seed=(seed*16807)%2147483647)/2147483647);
+const unit=v=>{const n=Math.hypot(...v)||1;return v.map(x=>x/n)};
+const bolt=(a,b,j,d)=>{if(!d)return[a,b];const L=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),m=unit(a.map((x,i)=>(x+b[i])/2+rnd(-j,j)*L));return bolt(a,m,j,d-1).slice(0,-1).concat(bolt(m,b,j,d-1))};
+const N=60,P=[...Array(N)].map((_,i)=>{const y=1-2*(i+.5)/N,s=Math.sqrt(1-y*y);return unit([Math.cos(i*2.39996)*s+rnd(-.27,.27),y+rnd(-.27,.27),Math.sin(i*2.39996)*s+rnd(-.27,.27)])});
+const sides={};
+for(let i=0;i<N;i++)for(let j=i+1;j<N;j++)for(let k=j+1;k<N;k++){
+  const a=P[i],u=P[j].map((x,n)=>x-a[n]),v=P[k].map((x,n)=>x-a[n]);
+  let n=unit([u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]);
+  const dot=p=>n[0]*p[0]+n[1]*p[1]+n[2]*p[2];
+  let d=dot(a);if(d<0){n=n.map(x=>-x);d=-d}
+  if(P.some(p=>dot(p)>d+1e-9))continue;
+  for(const s of[i+'-'+j,j+'-'+k,i+'-'+k])(sides[s]??=[]).push(n);
+}
+const cracks=Object.values(sides).filter(e=>e.length===2).map(e=>bolt(e[0],e[1],.27,3));
+const twigs=cracks.flatMap(l=>[0,1].map(()=>{const a=l[1+Math.floor(rnd(0,l.length-2))];return bolt(a,unit(a.map(x=>x+rnd(-.27,.27))),.3,2)}));
+
+const cv=$('c'),g=cv.getContext('2d');let angle=0,speed=1,last=0;
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function path(pts){g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke()}
+function draw(t){
+  requestAnimationFrame(draw);if(t-last<40)return;last=t;
+  const d=Math.min(devicePixelRatio||1,2),w=cv.clientWidth*d,h=cv.clientHeight*d;
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  speed+=(energy-speed)*.1;if(!still)angle+=.006*speed;
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.translate(w/2,h/2);g.globalCompositeOperation='lighter';
+  const R=Math.min(w,h)*.42*(1+(still?0:.012*Math.sin(t/300*speed)));
+  const halo=g.createRadialGradient(0,0,0,0,0,R*1.16);
+  [[0,0],[.62,.04],[.8,.25],[.86,.9],[.9,.45],[1,0]].forEach(([p,a])=>halo.addColorStop(p,`rgba(255,38,61,${a})`));
+  g.fillStyle=halo;g.beginPath();g.arc(0,0,R*1.16,0,7);g.fill();
+  const c=Math.cos(angle),s=Math.sin(angle);
+  const lines=(list,passes)=>list.forEach(line=>{
+    let z=0;const pts=line.map(([x,y,q])=>{z+=q*c-x*s;return[(x*c+q*s)*R,y*R]});
+    z/=line.length;if(z<-.05)return;
+    g.globalAlpha=Math.min(1,.45+z*.65);
+    passes.forEach(([wd,col])=>{g.lineWidth=wd*R/200;g.strokeStyle=col;path(pts)});
+  });
+  lines(twigs,[[.7,'#ff263d88']]);
+  lines(cracks,[[7,'#ff263d33'],[2.6,'#ff3a50'],[1,'#ffd9de']]);
+  g.globalAlpha=1;
+  for(let k=0;k<28;k++){
+    const a=Math.random()*7,span=.25+Math.random()*.8;
+    g.lineWidth=(.6+Math.random())*R/200;g.strokeStyle=Math.random()<.3?'#ffd9decc':'#ff263dcc';
+    path([...Array(14)].map((_,i)=>{const q=a+span*i/13,r=R*(.99+Math.random()*.045);return[Math.cos(q)*r,Math.sin(q)*r]}));
+  }
+}
+render();requestAnimationFrame(draw);
+</script>
