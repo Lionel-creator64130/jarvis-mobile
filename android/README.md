@@ -1,0 +1,23 @@
+# JARVIS Android (prototype natif)
+
+Ce module Android Studio enveloppe la version web JARVIS existante dans une WebView et expose un pont natif limité : lancement d'applications connues, ouverture du composeur téléphonique, itinéraires Google Maps, réglages Android et dictée vocale Android.
+
+## Ouvrir et compiler
+
+1. Ouvrir le dossier `android/` dans Android Studio (JDK 17 requis).
+2. Laisser Gradle synchroniser le projet avec Android Gradle Plugin 8.7.3.
+3. Connecter un téléphone Android, accepter l'autorisation micro au premier usage et lancer l'application.
+4. Générer l'APK via **Build > Build Bundle(s) / APK(s) > Build APK(s)**.
+
+L'application charge `https://lionel-creator64130.github.io/jarvis-mobile/jarvis.html`. Elle nécessite donc une connexion internet pour charger l'interface et l'IA Gemini. La clé Gemini reste saisie dans le stockage local du WebView ; ne la partage jamais.
+
+## Commandes prises en charge
+
+- « Ouvre WhatsApp / YouTube / Maps / Gmail / Chrome / Spotify / Instagram / Facebook / Photos »
+- « Appelle [numéro] » : ouvre le composeur, sans lancer l'appel automatiquement.
+- « Itinéraire vers [destination] » : ouvre Google Maps.
+- « Ouvre les réglages ».
+
+La liste des applications est volontairement limitée à une liste blanche. Les SMS, la lecture des notifications et le contrôle général de l'écran ne sont pas inclus : ils nécessitent des interfaces et autorisations Android distinctes, à ajouter et tester explicitement.
+
+Ce dépôt contient le code source Android, pas un APK signé. La compilation et les essais sur un appareil Android réel restent indispensables avant publication.
