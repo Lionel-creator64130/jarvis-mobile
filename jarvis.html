@@ -74,12 +74,12 @@ async function gemini(rules,history){
 }
 function nativeAction(command){
   const bridge=window.JarvisAndroid;if(!bridge)return null;
-  const value=command.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim();
-  let m=value.match(/^(?:jarvis[ ,]+)?(?:ouvre|lance|demarre|affiche)\\s+(?:l'application\\s+)?(.+)$/);
+  const value=command.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  let m=value.match(/^(?:jarvis[ ,]+)?(?:ouvre|lance|demarre|affiche)\s+(?:l'application\s+)?(.+)$/);
   if(m){const app=m[1].replace(/[.!?]+$/,'').trim();const ok=bridge.openApp(app);return ok?('J’ouvre '+app+'.'):('Je ne trouve pas '+app+' parmi les applications prises en charge.');}
-  m=value.match(/^(?:jarvis[ ,]+)?(?:appelle|telephone a|compose le numero)\\s+(.+)$/);
+  m=value.match(/^(?:jarvis[ ,]+)?(?:appelle|telephone a|compose le numero)\s+(.+)$/);
   if(m){bridge.dial(m[1].replace(/[^+0-9]/g,''));return 'J’ouvre le composeur téléphonique. Tu peux vérifier le numéro avant l’appel.';}
-  m=value.match(/^(?:jarvis[ ,]+)?(?:ouvre maps|itineraire vers|navigue vers|va a)\\s+(.+)$/);
+  m=value.match(/^(?:jarvis[ ,]+)?(?:ouvre maps|itineraire vers|navigue vers|va a)\s+(.+)$/);
   if(m){bridge.openMaps(m[1]);return 'J’ouvre l’itinéraire vers '+m[1]+'.';}
   if(/^(?:jarvis[ ,]+)?(?:ouvre les reglages|ouvre les parametres|reglages du telephone)$/.test(value)){bridge.openSettings();return 'J’ouvre les réglages Android.';}
   return null;
