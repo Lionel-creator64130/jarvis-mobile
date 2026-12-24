@@ -29,12 +29,18 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(0xff05030a);
         getWindow().setNavigationBarColor(0xff05030a);
-        apps.put("whatsapp", "com.whatsapp"); apps.put("youtube", "com.google.android.youtube");
+        apps.put("whatsapp", "com.whatsapp"); apps.put("messages", "com.google.android.apps.messaging"); apps.put("sms", "com.google.android.apps.messaging"); apps.put("youtube", "com.google.android.youtube");
         apps.put("maps", "com.google.android.apps.maps"); apps.put("google maps", "com.google.android.apps.maps");
         apps.put("gmail", "com.google.android.gm"); apps.put("chrome", "com.android.chrome");
         apps.put("spotify", "com.spotify.music"); apps.put("instagram", "com.instagram.android");
         apps.put("facebook", "com.facebook.katana"); apps.put("photos", "com.google.android.apps.photos");
         apps.put("galerie", "com.google.android.apps.photos"); apps.put("parametres", "com.android.settings");
+        apps.put("telephone", "com.google.android.dialer"); apps.put("contacts", "com.google.android.contacts");
+        apps.put("appareil photo", "com.android.camera2"); apps.put("camera", "com.android.camera2");
+        apps.put("calendrier", "com.google.android.calendar"); apps.put("horloge", "com.google.android.deskclock");
+        apps.put("fichiers", "com.google.android.documentsui"); apps.put("drive", "com.google.android.apps.docs");
+        apps.put("play store", "com.android.vending"); apps.put("tiktok", "com.zhiliaoapp.musically");
+        apps.put("telegram", "org.telegram.messenger"); apps.put("discord", "com.discord");
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
@@ -77,6 +83,31 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void openSettings() {
             runOnUiThread(() -> startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)));
+        }
+        @JavascriptInterface public void openBluetoothSettings() {
+            runOnUiThread(() -> startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)));
+        }
+        @JavascriptInterface public void openCamera() {
+            runOnUiThread(() -> startActivity(new Intent("android.media.action.IMAGE_CAPTURE")));
+        }
+        @JavascriptInterface public void openContacts() {
+            runOnUiThread(() -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("content://contacts/people/"))));
+        }
+        @JavascriptInterface public void openCalendar() {
+            runOnUiThread(() -> startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)));
+        }
+        @JavascriptInterface public void composeSms(String number, String message) {
+            runOnUiThread(() -> {
+                Intent intent = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(number)));
+                intent.putExtra("sms_body", message);
+                startActivity(intent);
+            });
+        }
+        @JavascriptInterface public void searchWeb(String query) {
+            runOnUiThread(() -> {
+                Uri uri = Uri.parse("https://www.google.com/search?q=" + Uri.encode(query));
+                startActivity(new Intent(Intent.ACTION_VIEW, uri));
+            });
         }
         @JavascriptInterface public void startVoiceRecognition() {
             runOnUiThread(() -> {
