@@ -46,6 +46,10 @@ npm run lint
 - Une PWA installable n'est pas encore une application native publiée sur l'App Store ou le Play Store.
 - Les tests sur appareils réels restent nécessaires.
 
+## Application Android native
+
+Un premier module Android natif est disponible dans `android/`. Il ajoute un pont limité pour ouvrir certaines applications, lancer la dictée Android, ouvrir le composeur téléphonique, les réglages et Google Maps. Voir `android/README.md` pour la compilation dans Android Studio. Aucun APK signé n'est fourni et des essais sur téléphone réel restent nécessaires. Les SMS, notifications et le contrôle général du téléphone ne sont pas encore implémentés.
+
 ## Application Windows
 
 Une version de bureau Windows est construite avec Electron à partir de la même interface React.
