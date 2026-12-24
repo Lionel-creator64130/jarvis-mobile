@@ -63,14 +63,35 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean openApp(String raw) {
             String key = raw == null ? "" : raw.toLowerCase(Locale.ROOT).trim();
             String pkg = apps.get(key);
-            if (pkg == null) return false;
             try {
+                if (pkg == null) {
+                    Intent query = new Intent(Intent.ACTION_MAIN);
+                    query.addCategory(Intent.CATEGORY_LAUNCHER);
+                    for (android.content.pm.ResolveInfo info : getPackageManager().queryIntentActivities(query, 0)) {
+                        CharSequence label = info.loadLabel(getPackageManager());
+                        if (label != null && label.toString().toLowerCase(Locale.ROOT).equals(key)) {
+                            pkg = info.activityInfo.packageName;
+                            break;
+                        }
+                    }
+                }
+                if (pkg == null) return false;
                 Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
                 if (launch == null) return false;
                 launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(launch);
                 return true;
             } catch (Exception e) { return false; }
+        }
+        @JavascriptInterface public String listApps() {
+            org.json.JSONArray result = new org.json.JSONArray();
+            Intent query = new Intent(Intent.ACTION_MAIN);
+            query.addCategory(Intent.CATEGORY_LAUNCHER);
+            for (android.content.pm.ResolveInfo info : getPackageManager().queryIntentActivities(query, 0)) {
+                CharSequence label = info.loadLabel(getPackageManager());
+                if (label != null) result.put(label.toString());
+            }
+            return result.toString();
         }
         @JavascriptInterface public void dial(String number) {
             runOnUiThread(() -> startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number)))));
