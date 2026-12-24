@@ -17,9 +17,13 @@ import androidx.core.content.ContextCompat;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Locale;
+import java.text.Normalizer;
 import java.util.Map;
 
 public class MainActivity extends Activity {
+    private String normalizeLabel(String value) {
+        return Normalizer.normalize(value, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT).trim();
+    }
     private static final int REQUEST_MIC = 41;
     private static final int REQUEST_SPEECH = 42;
     private WebView web;
@@ -61,7 +65,7 @@ public class MainActivity extends Activity {
 
     private class JarvisBridge {
         @JavascriptInterface public boolean openApp(String raw) {
-            String key = raw == null ? "" : raw.toLowerCase(Locale.ROOT).trim();
+            String key = raw == null ? "" : normalizeLabel(raw);
             String pkg = apps.get(key);
             try {
                 if (pkg == null) {
@@ -69,7 +73,7 @@ public class MainActivity extends Activity {
                     query.addCategory(Intent.CATEGORY_LAUNCHER);
                     for (android.content.pm.ResolveInfo info : getPackageManager().queryIntentActivities(query, 0)) {
                         CharSequence label = info.loadLabel(getPackageManager());
-                        if (label != null && label.toString().toLowerCase(Locale.ROOT).equals(key)) {
+                        if (label != null && normalizeLabel(label.toString()).equals(key)) {
                             pkg = info.activityInfo.packageName;
                             break;
                         }
