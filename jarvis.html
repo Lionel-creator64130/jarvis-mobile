@@ -82,6 +82,14 @@ function nativeAction(command){
   m=value.match(/^(?:jarvis[ ,]+)?(?:ouvre maps|itineraire vers|navigue vers|va a)\s+(.+)$/);
   if(m){bridge.openMaps(m[1]);return 'J’ouvre l’itinéraire vers '+m[1]+'.';}
   if(/^(?:jarvis[ ,]+)?(?:ouvre les reglages|ouvre les parametres|reglages du telephone)$/.test(value)){bridge.openSettings();return 'J’ouvre les réglages Android.';}
+  if(/^(?:jarvis[ ,]+)?(?:active|ouvre) le bluetooth$/.test(value)){bridge.openBluetoothSettings();return 'J’ouvre les réglages Bluetooth pour que tu puisses l’activer.';}
+  if(/^(?:jarvis[ ,]+)?(?:ouvre|lance) (?:l'appareil photo|la camera)$/.test(value)){bridge.openCamera();return 'J’ouvre l’appareil photo.';}
+  if(/^(?:jarvis[ ,]+)?(?:ouvre|affiche) (?:mes )?contacts$/.test(value)){bridge.openContacts();return 'J’ouvre tes contacts.';}
+  if(/^(?:jarvis[ ,]+)?(?:ouvre|affiche) (?:mon )?calendrier$/.test(value)){bridge.openCalendar();return 'J’ouvre le calendrier.';}
+  m=value.match(/^(?:jarvis[ ,]+)?(?:envoie|ecris) (?:un )?(?:sms|message) a (\\+?[0-9 ]+) (?:dis|avec le texte|:)? ?(.+)$/);
+  if(m){bridge.composeSms(m[1].replace(/[^+0-9]/g,''),m[2]);return 'J’ouvre le SMS prérempli. Vérifie-le avant de l’envoyer.';}
+  m=value.match(/^(?:jarvis[ ,]+)?(?:cherche|recherche) (?:sur )?(?:google|internet|le web) (.+)$/);
+  if(m){bridge.searchWeb(m[1]);return 'J’ouvre la recherche pour '+m[1]+'.';}
   return null;
 }
 window.jarvisNativeVoiceResult=(heard)=>{if(heard){$('in').value=heard;send();}else state('Je n’ai rien entendu. Réessaie.',1);$('mic').className=''};
