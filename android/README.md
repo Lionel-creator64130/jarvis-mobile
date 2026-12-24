@@ -16,8 +16,16 @@ L'application charge `https://lionel-creator64130.github.io/jarvis-mobile/jarvis
 - « Ouvre WhatsApp / YouTube / Maps / Gmail / Chrome / Spotify / Instagram / Facebook / Photos »
 - « Appelle [numéro] » : ouvre le composeur, sans lancer l'appel automatiquement.
 - « Itinéraire vers [destination] » : ouvre Google Maps.
-- « Ouvre les réglages ».
+- « Ouvre les réglages » et « ouvre le Bluetooth » (ouvre les réglages Bluetooth, sans activer le service automatiquement).
+- « Ouvre l'appareil photo », « ouvre mes contacts », « ouvre mon calendrier ».
+- « Envoie un SMS à [numéro] [texte] » : ouvre le composeur SMS prérempli, l'envoi reste manuel.
+- « Cherche sur Google [termes] » : ouvre une recherche web.
 
 La liste des applications est volontairement limitée à une liste blanche. Les SMS, la lecture des notifications et le contrôle général de l'écran ne sont pas inclus : ils nécessitent des interfaces et autorisations Android distinctes, à ajouter et tester explicitement.
 
 Ce dépôt contient le code source Android, pas un APK signé. La compilation et les essais sur un appareil Android réel restent indispensables avant publication.
+
+
+## Compilation automatique sur GitHub
+
+Le workflow `.github/workflows/android-apk.yml` compile l'APK debug à chaque push qui touche `android/**` ou manuellement depuis l'onglet Actions. L'APK est publié comme artefact téléchargeable pendant 14 jours. Il s'agit d'un APK debug non signé pour la distribution Play Store.
