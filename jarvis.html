@@ -81,7 +81,7 @@ function runIosShortcut(name, input){
 function nativeAction(command){
   const bridge=window.JarvisAndroid;
   const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent);
-  const value=command.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim();
+  const value=command.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
   if(!bridge && !isIOS)return null;
   if(!bridge && isIOS){
     let m=value.match(/^(?:jarvis[ ,]+)?(?:ouvre|lance|demarre)\\s+(?:l'application\\s+)?(.+)$/);
