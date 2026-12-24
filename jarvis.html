@@ -81,6 +81,7 @@ function nativeAction(command){
   if(m){bridge.dial(m[1].replace(/[^+0-9]/g,''));return 'J’ouvre le composeur téléphonique. Tu peux vérifier le numéro avant l’appel.';}
   m=value.match(/^(?:jarvis[ ,]+)?(?:ouvre maps|itineraire vers|navigue vers|va a)\s+(.+)$/);
   if(m){bridge.openMaps(m[1]);return 'J’ouvre l’itinéraire vers '+m[1]+'.';}
+  if(/^(?:jarvis[ ,]+)?(?:quelles applications|liste mes applications|mes applications)$/.test(value)){try{const names=JSON.parse(bridge.listApps());return 'Applications disponibles : '+names.slice(0,60).join(', ')+(names.length>60?' et d’autres.':'.');}catch(e){return 'Je ne peux pas lire la liste des applications.';}}
   if(/^(?:jarvis[ ,]+)?(?:ouvre les reglages|ouvre les parametres|reglages du telephone)$/.test(value)){bridge.openSettings();return 'J’ouvre les réglages Android.';}
   if(/^(?:jarvis[ ,]+)?(?:active|ouvre) le bluetooth$/.test(value)){bridge.openBluetoothSettings();return 'J’ouvre les réglages Bluetooth pour que tu puisses l’activer.';}
   if(/^(?:jarvis[ ,]+)?(?:ouvre|lance) (?:l'appareil photo|la camera)$/.test(value)){bridge.openCamera();return 'J’ouvre l’appareil photo.';}
