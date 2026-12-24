@@ -72,9 +72,30 @@ async function gemini(rules,history){
   if(!text)throw {code:'vide'};
   return text;
 }
+function runIosShortcut(name, input){
+  const url='shortcuts://run-shortcut?name='+encodeURIComponent(name)+'&input='+encodeURIComponent(input);
+  state('Transmission à Raccourcis Apple : '+name,2);
+  window.location.href=url;
+  return 'Je transmets cette commande à Raccourcis Apple. Si rien ne se passe, vérifie que le raccourci « '+name+' » existe et autorise son exécution.';
+}
 function nativeAction(command){
-  const bridge=window.JarvisAndroid;if(!bridge)return null;
-  const value=command.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const bridge=window.JarvisAndroid;
+  const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const value=command.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim();
+  if(!bridge && !isIOS)return null;
+  if(!bridge && isIOS){
+    let m=value.match(/^(?:jarvis[ ,]+)?(?:ouvre|lance|demarre)\\s+(?:l'application\\s+)?(.+)$/);
+    if(m)return runIosShortcut('JARVIS - Ouvrir application',m[1].replace(/[.!?]+$/,'').trim());
+    m=value.match(/^(?:jarvis[ ,]+)?(?:appelle|telephone a|compose le numero)\\s+(.+)$/);
+    if(m)return runIosShortcut('JARVIS - Appeler',m[1].trim());
+    m=value.match(/^(?:jarvis[ ,]+)?(?:itineraire vers|navigue vers|va a|ouvre maps)\\s+(.+)$/);
+    if(m)return runIosShortcut('JARVIS - Itineraire',m[1].trim());
+    m=value.match(/^(?:jarvis[ ,]+)?(?:envoie|ecris) (?:un )?(?:sms|message) a (.+?) (?:dis|avec le texte|:) ?(.+)$/);
+    if(m)return runIosShortcut('JARVIS - SMS',m[1].trim()+' | '+m[2].trim());
+    if(/^(?:jarvis[ ,]+)?(?:ouvre les reglages|ouvre les parametres|reglages du telephone)$/.test(value))return runIosShortcut('JARVIS - Reglages','');
+    if(/^(?:jarvis[ ,]+)?(?:ouvre|lance) (?:l'appareil photo|la camera)$/.test(value))return runIosShortcut('JARVIS - Camera','');
+    return null;
+  }
   let m=value.match(/^(?:jarvis[ ,]+)?(?:ouvre|lance|demarre|affiche)\s+(?:l'application\s+)?(.+)$/);
   if(m){const app=m[1].replace(/[.!?]+$/,'').trim();const ok=bridge.openApp(app);return ok?('J’ouvre '+app+'.'):('Je ne trouve pas '+app+' parmi les applications prises en charge.');}
   m=value.match(/^(?:jarvis[ ,]+)?(?:appelle|telephone a|compose le numero)\s+(.+)$/);
