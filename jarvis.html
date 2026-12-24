@@ -85,7 +85,13 @@ function nativeAction(command){
   if(!bridge && !isIOS)return null;
   if(!bridge && isIOS){
     let m=value.match(/^(?:jarvis[ ,]+)?(?:ouvre|lance|demarre)\\s+(?:l'application\\s+)?(.+)$/);
-    if(m)return runIosShortcut('JARVIS - Ouvrir application',m[1].replace(/[.!?]+$/,'').trim());
+    if(m){
+      const app=m[1].replace(/[.!?]+$/,'').trim();
+      const known={'whatsapp':'WhatsApp','youtube':'YouTube','instagram':'Instagram','facebook':'Facebook','tiktok':'TikTok','telegram':'Telegram','discord':'Discord','spotify':'Spotify','gmail':'Gmail','chrome':'Chrome','safari':'Safari','photos':'Photos','appareil photo':'Camera','camera':'Camera','plans':'Plans','maps':'Plans','messages':'Messages','mail':'Mail','calendrier':'Calendrier','horloge':'Horloge','notes':'Notes','reglages':'Reglages','parametres':'Reglages'};
+      const key=app.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
+      const target=known[key];
+      return target?runIosShortcut('JARVIS - Ouvrir '+target,''):('Je ne connais pas encore le raccourci iPhone pour '+app+'.');
+    }
     m=value.match(/^(?:jarvis[ ,]+)?(?:appelle|telephone a|compose le numero)\\s+(.+)$/);
     if(m)return runIosShortcut('JARVIS - Appeler',m[1].trim());
     m=value.match(/^(?:jarvis[ ,]+)?(?:itineraire vers|navigue vers|va a|ouvre maps)\\s+(.+)$/);
