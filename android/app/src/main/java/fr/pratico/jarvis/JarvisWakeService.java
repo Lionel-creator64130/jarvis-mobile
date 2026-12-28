@@ -68,6 +68,8 @@ public class JarvisWakeService extends Service {
     @Override public int onStartCommand(Intent intent,int flags,int startId){
         if(intent!=null && "STOP".equals(intent.getAction())){ stopSelf(); return START_NOT_STICKY; }
         startForeground(NOTIFICATION_ID,notification("Écoute du mot « Hey JARVIS » en cours"));
+        String speech = intent == null ? null : intent.getStringExtra("speak");
+        if (speech != null && !speech.trim().isEmpty()) say(speech);
         startListening();
         return START_STICKY;
     }
