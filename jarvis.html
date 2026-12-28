@@ -29,6 +29,7 @@ const $=i=>document.getElementById(i);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let chat=load('chat',[]),tasks=load('tasks',[]),voice=load('voice',true),wakeOn=load('wakeOn',true),showTasks=false,busy=false,energy=1;
+if(window.JarvisAndroid&&!load('voiceInitialized',false)){voice=true;save('voice',true);save('voiceInitialized',true);}
 
 function el(tag,cls,text){const e=document.createElement(tag);e.className=cls;if(text)e.textContent=text;return e}
 function render(){
