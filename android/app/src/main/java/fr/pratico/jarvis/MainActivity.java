@@ -170,6 +170,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void stopWakeService() {
             stopService(new Intent(MainActivity.this, JarvisWakeService.class));
         }
+        @JavascriptInterface public void setApiKey(String key) {
+            getSharedPreferences("jarvis_native", MODE_PRIVATE).edit().putString("gemini_key", key == null ? "" : key.trim()).apply();
+        }
         @JavascriptInterface public void speak(String text) {
             Intent i = new Intent(MainActivity.this, JarvisWakeService.class);
             i.putExtra("speak", text);
