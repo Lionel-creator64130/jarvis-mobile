@@ -29,3 +29,16 @@ Ce dépôt contient le code source Android, pas un APK signé. La compilation et
 ## Compilation automatique sur GitHub
 
 Le workflow `.github/workflows/android-apk.yml` compile l'APK debug à chaque push qui touche `android/**` ou manuellement depuis l'onglet Actions. L'APK est publié comme artefact téléchargeable pendant 14 jours. Il s'agit d'un APK debug non signé pour la distribution Play Store.
+
+
+## Écoute « Hey JARVIS » (prototype expérimental)
+
+La version Android inclut un service au premier plan de veille vocale. Au premier lancement, autorise le microphone et les notifications. Le service démarre lorsque l'application est ouverte et conserve une notification persistante ; il peut continuer après avoir quitté l'écran de JARVIS (si Android ou le fabricant ne l'arrête pas).
+
+- Dire « Hey JARVIS, ouvre Spotify », « Hey JARVIS, ouvre WhatsApp » ou « Hey JARVIS, itinéraire vers Pau » déclenche les actions locales prises en charge.
+- Pour une demande générale à l'IA, la notification permet de revenir dans JARVIS ; l'IA Gemini nécessite toujours une connexion et la clé configurée dans l'application.
+- Le bouton « Veille ON/OFF » permet d'activer ou d'arrêter le service.
+- La reconnaissance utilise le service vocal configuré sur Android. La préférence de reconnaissance hors ligne n'est pas une garantie : selon le moteur installé, la reconnaissance peut utiliser le réseau. Le microphone reste actif tant que la veille est activée.
+- Pour désactiver complètement l'écoute, utiliser « Veille OFF » dans JARVIS ou arrêter le service depuis Android.
+- Un arrêt forcé depuis les paramètres Android, un redémarrage du téléphone ou certaines optimisations agressives de batterie interrompent la veille. Relancer JARVIS après un redémarrage.
+- L'écoute permanente augmente la consommation de batterie. Ce prototype doit être testé sur le modèle Android réel ; la stabilité de la reconnaissance continue dépend du moteur vocal et du constructeur.
