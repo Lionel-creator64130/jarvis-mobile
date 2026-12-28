@@ -28,6 +28,8 @@ public class MainActivity extends Activity {
     private static final int REQUEST_MIC = 41;
     private static final int REQUEST_SPEECH = 42;
     private WebView web;
+    private String pendingCommand;
+    private boolean pageLoaded=false;
     private final Map<String,String> apps = new HashMap<>();
 
     @Override public void onCreate(Bundle state) {
@@ -52,7 +54,12 @@ public class MainActivity extends Activity {
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.setBackgroundColor(0xff05030a);
         web.addJavascriptInterface(new JarvisBridge(), "JarvisAndroid");
+        pendingCommand = getIntent().getStringExtra("jarvis_command");
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                pageLoaded=true;
+                deliverPendingCommand();
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if ("https".equals(uri.getScheme()) && "lionel-creator64130.github.io".equals(uri.getHost())) return false;
@@ -216,11 +223,16 @@ public class MainActivity extends Activity {
     }
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        String command = intent.getStringExtra("jarvis_command");
-        if (command != null && web != null) {
-            String safe = org.json.JSONObject.quote(command);
-            web.post(() -> web.evaluateJavascript("window.jarvisHandleBackgroundCommand && window.jarvisHandleBackgroundCommand(" + safe + ")", null));
-        }
+        setIntent(intent);
+        pendingCommand = intent.getStringExtra("jarvis_command");
+        deliverPendingCommand();
+    }
+    private void deliverPendingCommand() {
+        if (pendingCommand == null || web == null || !pageLoaded) return;
+        String command = pendingCommand;
+        pendingCommand = null;
+        String safe = org.json.JSONObject.quote(command);
+        web.post(() -> web.evaluateJavascript("window.jarvisHandleBackgroundCommand && window.jarvisHandleBackgroundCommand(" + safe + ")", null));
     }
     @Override public void onBackPressed() {
         if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed();
