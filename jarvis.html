@@ -19,7 +19,7 @@ main{flex:1;min-height:0;overflow:auto;padding:10px 14px}
 .t{display:flex;gap:8px;margin-bottom:8px;align-items:center}.t span{flex:1;overflow-wrap:anywhere}
 .bar{display:flex;gap:8px;padding:8px 14px}input{flex:1;min-width:0}
 </style>
-<header><h1>JARVIS</h1><div><button id="key">Clé</button> <button id="voice">Voix</button> <button id="tab">Tâches</button></div></header>
+<header><h1>JARVIS</h1><div><button id="key">Clé</button> <button id="voice">Voix</button> <button id="wake">Veille ON</button> <button id="tab">Tâches</button></div></header>
 <canvas id="c" aria-label="Sphère de foudre"></canvas>
 <div id="status">JARVIS est prêt</div>
 <main id="list" aria-live="polite"></main>
@@ -28,7 +28,7 @@ main{flex:1;min-height:0;overflow:auto;padding:10px 14px}
 const $=i=>document.getElementById(i);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let chat=load('chat',[]),tasks=load('tasks',[]),voice=load('voice',false),showTasks=false,busy=false,energy=1;
+let chat=load('chat',[]),tasks=load('tasks',[]),voice=load('voice',true),wakeOn=load('wakeOn',true),showTasks=false,busy=false,energy=1;
 
 function el(tag,cls,text){const e=document.createElement(tag);e.className=cls;if(text)e.textContent=text;return e}
 function render(){
@@ -45,10 +45,18 @@ function render(){
   $('in').placeholder=showTasks?'Nouvelle tâche':'Écris à JARVIS';
   $('go').textContent=showTasks?'Ajouter':'Envoyer';
   $('voice').className=voice?'on':'';
+  $('wake').className=wakeOn?'on':'';
+  $('wake').textContent=wakeOn?'Veille ON':'Veille OFF';
 }
 function state(s,e){$('status').textContent=s;energy=e}
 function speak(text){
-  if(!voice||!window.speechSynthesis)return;
+  if(!voice)return;
+  if(window.JarvisAndroid && typeof window.JarvisAndroid.speak==='function'){
+    state('JARVIS parle',2.2);
+    window.JarvisAndroid.speak(String(text));
+    return;
+  }
+  if(!window.speechSynthesis)return;
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(text);u.lang='fr-FR';
   u.onstart=()=>state('JARVIS parle',2.2);u.onend=u.onerror=()=>state('JARVIS est prêt',1);
@@ -155,6 +163,8 @@ $('mic').onclick=()=>{
 };
 $('go').onclick=send;$('in').onkeydown=e=>{if(e.key==='Enter')send()};
 $('tab').onclick=()=>{showTasks=!showTasks;render()};
+$('wake').onclick=()=>{wakeOn=!wakeOn;save('wakeOn',wakeOn);if(window.JarvisAndroid){if(wakeOn)window.JarvisAndroid.startWakeService();else window.JarvisAndroid.stopWakeService();}render();state(wakeOn?'Écoute Hey JARVIS activée':'Écoute en arrière-plan arrêtée',1)};
+window.jarvisHandleBackgroundCommand=(command)=>{$('in').value=command||'';if(command)send()};
 $('voice').onclick=()=>{voice=!voice;save('voice',voice);if(!voice&&window.speechSynthesis){speechSynthesis.cancel();state('JARVIS est prêt',1)}render();speak('Voix activée')};
 
 /* Sphère de foudre */
