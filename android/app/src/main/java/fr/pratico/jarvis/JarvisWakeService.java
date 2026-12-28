@@ -6,7 +6,6 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.Handler;
@@ -16,7 +15,6 @@ import com.openwakeword.OpenWakeWord;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
-import android.speech.tts.UtteranceProgressListener;
 import android.net.Uri;
 import android.content.SharedPreferences;
 import org.json.JSONArray;
@@ -63,6 +61,12 @@ public class JarvisWakeService extends Service {
         apps.put("play store","com.android.vending");
         createChannel();
         tts=new TextToSpeech(this,status->{ if(status==TextToSpeech.SUCCESS) tts.setLanguage(Locale.FRANCE); });
+    }
+
+    private String norm(String value){
+        if(value==null)return "";
+        return Normalizer.normalize(value.toLowerCase(Locale.FRANCE),Normalizer.Form.NFD)
+            .replaceAll("\\p{M}+","").trim();
     }
 
     private void createChannel(){
