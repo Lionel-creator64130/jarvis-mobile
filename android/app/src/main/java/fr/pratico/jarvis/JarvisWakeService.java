@@ -12,6 +12,7 @@ import android.os.IBinder;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.RecognitionListener;
+import com.openwakeword.OpenWakeWord;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
@@ -37,6 +38,7 @@ public class JarvisWakeService extends Service {
     private static final String CHANNEL="jarvis_wake";
     private static final int NOTIFICATION_ID=6413;
     private SpeechRecognizer recognizer;
+    private OpenWakeWord wakeDetector;
     private TextToSpeech tts;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private boolean listening=false;
@@ -88,60 +90,44 @@ public class JarvisWakeService extends Service {
         return START_STICKY;
     }
     private void startListening(){
-        if(!SpeechRecognizer.isRecognitionAvailable(this)){ updateNotification("Reconnaissance vocale indisponible sur cet appareil"); return; }
-        if(recognizer==null){
+        if(destroyed || wakeDetector!=null)return;
+        try{
+            wakeDetector=new OpenWakeWord.Builder(this).setModel(OpenWakeWord.BuiltInModel.HEY_JARVIS).setThreshold(0.52f).setDebounceMs(2500L).build();
+            updateNotification("Veille locale – dis Hey JARVIS");
+            wakeDetector.start(score->{
+                if(destroyed)return;
+                stopWakeDetector();
+                updateNotification("JARVIS t'écoute");
+                say("Oui, je t'écoute.");
+                handler.postDelayed(this::startCommandCapture,900);
+            });
+        }catch(Exception e){updateNotification("Détection vocale indisponible : "+e.getMessage());}
+    }
+    private void stopWakeDetector(){
+        if(wakeDetector!=null){try{wakeDetector.stop();wakeDetector.release();}catch(Exception ignored){} wakeDetector=null;}
+    }
+    private void startCommandCapture(){
+        if(destroyed || !SpeechRecognizer.isRecognitionAvailable(this)) {startListening();return;}
+        try{
+            if(recognizer!=null){try{recognizer.destroy();}catch(Exception ignored){}}
             recognizer=SpeechRecognizer.createSpeechRecognizer(this);
             recognizer.setRecognitionListener(new RecognitionListener(){
-                @Override public void onReadyForSpeech(android.os.Bundle p){ updateNotification("En veille – dis « Hey JARVIS »"); }
-                @Override public void onBeginningOfSpeech(){}
-                @Override public void onRmsChanged(float rms){}
-                @Override public void onBufferReceived(byte[] b){}
-                @Override public void onEndOfSpeech(){}
-                @Override public void onError(int error){ scheduleRestart(900); }
-                @Override public void onResults(android.os.Bundle b){ handleResults(b); scheduleRestart(450); }
-                @Override public void onPartialResults(android.os.Bundle b){ handlePartial(b); }
-                @Override public void onEvent(int type,android.os.Bundle p){}
+                public void onReadyForSpeech(android.os.Bundle p){updateNotification("À ton écoute…");}
+                public void onBeginningOfSpeech(){} public void onRmsChanged(float r){} public void onBufferReceived(byte[] b){} public void onEndOfSpeech(){} public void onPartialResults(android.os.Bundle b){} public void onEvent(int t,android.os.Bundle b){}
+                public void onError(int e){handler.postDelayed(()->{if(!destroyed)startListening();},500);}
+                public void onResults(android.os.Bundle b){
+                    ArrayList<String> m=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if(m!=null&&!m.isEmpty())execute(m.get(0));
+                    handler.postDelayed(()->{if(!destroyed)startListening();},1200);
+                }
             });
-        }
-        if(listening)return;
-        listening=true;
-        try{
             Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"fr-FR");
-            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"fr-FR");
-            i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,true);
             i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true);
-            i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,3);
+            i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS,1800L);
             recognizer.startListening(i);
-        }catch(Exception e){ listening=false; scheduleRestart(1800); }
-    }
-    private void handlePartial(android.os.Bundle b){
-        ArrayList<String> m=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-        if(m!=null&&!m.isEmpty()) handleText(m.get(0),false);
-    }
-    private void handleResults(android.os.Bundle b){
-        listening=false;
-        ArrayList<String> m=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-        if(m!=null&&!m.isEmpty()) handleText(m.get(0),true);
-    }
-    private String norm(String s){ return Normalizer.normalize(s,Normalizer.Form.NFD).replaceAll("\\p{M}","").toLowerCase(Locale.ROOT).trim(); }
-    private void handleText(String raw,boolean finalResult){
-        if(raw==null||raw.trim().isEmpty())return;
-        String s=norm(raw);
-        boolean wake=s.contains("hey jarvis")||s.contains("ok jarvis")||s.startsWith("jarvis");
-        if(wake){
-            String command=s.replaceFirst(".*?(hey jarvis|ok jarvis|jarvis)[ ,:]*","").trim();
-            waitingForCommand=true; waitingUntil=System.currentTimeMillis()+9000;
-            updateNotification(command.isEmpty()?"JARVIS t'écoute – donne une commande":"Commande reçue : "+command);
-            if(!command.isEmpty()&&finalResult){ execute(command); waitingForCommand=false; }
-            else if(finalResult)say("Oui, je t'écoute.");
-            return;
-        }
-        if(waitingForCommand && System.currentTimeMillis()<waitingUntil && finalResult){
-            waitingForCommand=false; execute(s); return;
-        }
-        if(finalResult && waitingForCommand && System.currentTimeMillis()>=waitingUntil) waitingForCommand=false;
+        }catch(Exception e){startListening();}
     }
     private void execute(String command){
         String s=norm(command).replaceAll("[.!?]+$","").trim();
@@ -218,6 +204,7 @@ public class JarvisWakeService extends Service {
         handler.removeCallbacksAndMessages(null);
         aiExecutor.shutdownNow();
         if(recognizer!=null){ try{recognizer.destroy();}catch(Exception ignored){} recognizer=null; }
+        stopWakeDetector();
         if(tts!=null){tts.stop();tts.shutdown();tts=null;}
         stopForeground(true); super.onDestroy();
     }
