@@ -61,6 +61,23 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient());
         setContentView(web);
         web.loadUrl("https://lionel-creator64130.github.io/jarvis-mobile/jarvis.html");
+        ensureWakePermissions();
+    }
+
+    private void ensureWakePermissions() {
+        java.util.ArrayList<String> missing = new java.util.ArrayList<>();
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+            missing.add(Manifest.permission.RECORD_AUDIO);
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            missing.add(Manifest.permission.POST_NOTIFICATIONS);
+        if (!missing.isEmpty()) ActivityCompat.requestPermissions(this, missing.toArray(new String[0]), REQUEST_MIC);
+        else startWakeService();
+    }
+
+    private void startWakeService() {
+        Intent service = new Intent(this, JarvisWakeService.class);
+        if (Build.VERSION.SDK_INT >= 26) androidx.core.content.ContextCompat.startForegroundService(this, service);
+        else startService(service);
     }
 
     private class JarvisBridge {
@@ -134,6 +151,23 @@ public class MainActivity extends Activity {
                 startActivity(new Intent(Intent.ACTION_VIEW, uri));
             });
         }
+        @JavascriptInterface public void startWakeService() {
+            runOnUiThread(() -> {
+                if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    ensureWakePermissions(); return;
+                }
+                MainActivity.this.startWakeService();
+            });
+        }
+        @JavascriptInterface public void stopWakeService() {
+            stopService(new Intent(MainActivity.this, JarvisWakeService.class));
+        }
+        @JavascriptInterface public void speak(String text) {
+            Intent i = new Intent(MainActivity.this, JarvisWakeService.class);
+            i.putExtra("speak", text);
+            if (Build.VERSION.SDK_INT >= 26) androidx.core.content.ContextCompat.startForegroundService(MainActivity.this, i);
+            else startService(i);
+        }
         @JavascriptInterface public void startVoiceRecognition() {
             runOnUiThread(() -> {
                 if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -157,8 +191,10 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
         if (requestCode == REQUEST_MIC) {
-            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) launchSpeech();
-            else sendVoiceResult("");
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+                startWakeService();
+                launchSpeech();
+            } else sendVoiceResult("");
         }
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -176,6 +212,14 @@ public class MainActivity extends Activity {
         if (web != null) {
             String safe = org.json.JSONObject.quote(heard);
             runOnUiThread(() -> web.evaluateJavascript("window.jarvisNativeVoiceResult && window.jarvisNativeVoiceResult(" + safe + ")", null));
+        }
+    }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        String command = intent.getStringExtra("jarvis_command");
+        if (command != null && web != null) {
+            String safe = org.json.JSONObject.quote(command);
+            web.post(() -> web.evaluateJavascript("window.jarvisHandleBackgroundCommand && window.jarvisHandleBackgroundCommand(" + safe + ")", null));
         }
     }
     @Override public void onBackPressed() {
