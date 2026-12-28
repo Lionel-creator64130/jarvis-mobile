@@ -65,10 +65,11 @@ function speak(text){
 }
 const MODEL='gemini-3.5-flash-lite';
 let apiKey=load('cle','');
+if(window.JarvisAndroid&&typeof window.JarvisAndroid.setApiKey==='function')window.JarvisAndroid.setApiKey(apiKey);
 function askKey(){
   const k=window.prompt('Colle ta clé API Gemini (elle reste sur ce téléphone). Laisse vide pour la supprimer.','');
   if(k===null)return;
-  apiKey=k.replace(/[\s"'«»]/g,'');save('cle',apiKey);state(apiKey?'Clé enregistrée':'Clé supprimée',1);
+  apiKey=k.replace(/[\s"'«»]/g,'');save('cle',apiKey);if(window.JarvisAndroid&&typeof window.JarvisAndroid.setApiKey==='function')window.JarvisAndroid.setApiKey(apiKey);state(apiKey?'Clé enregistrée':'Clé supprimée',1);
 }
 $('key').onclick=askKey;
 async function gemini(rules,history){
