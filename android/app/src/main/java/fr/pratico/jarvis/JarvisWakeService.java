@@ -17,6 +17,16 @@ import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.net.Uri;
+import android.content.SharedPreferences;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -31,6 +41,7 @@ public class JarvisWakeService extends Service {
     private final Handler handler=new Handler(Looper.getMainLooper());
     private boolean listening=false;
     private boolean destroyed=false;
+    private final ExecutorService aiExecutor=Executors.newSingleThreadExecutor();
     private boolean waitingForCommand=false;
     private long waitingUntil=0;
     private final Map<String,String> apps=new HashMap<>();
@@ -71,6 +82,8 @@ public class JarvisWakeService extends Service {
         startForeground(NOTIFICATION_ID,notification("Écoute du mot « Hey JARVIS » en cours"));
         String speech = intent == null ? null : intent.getStringExtra("speak");
         if (speech != null && !speech.trim().isEmpty()) say(speech);
+        String question = intent == null ? null : intent.getStringExtra("ask");
+        if (question != null && !question.trim().isEmpty()) askGemini(question);
         startListening();
         return START_STICKY;
     }
@@ -152,9 +165,42 @@ public class JarvisWakeService extends Service {
         if(s.equals("ouvre les reglages")||s.equals("ouvre les parametres")){
             Intent settings=new Intent(android.provider.Settings.ACTION_SETTINGS); settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(settings); say("J'ouvre les réglages"); return;
         }
-        updateNotification("J'ai entendu : "+command+" – touche pour continuer dans JARVIS");
-        showCommandNotification(command);
-        say("J'ai compris. Ouvre JARVIS depuis la notification pour cette demande.");
+        askGemini(command);
+    }
+    private void askGemini(String question){
+        SharedPreferences prefs=getSharedPreferences("jarvis_native",MODE_PRIVATE);
+        String key=prefs.getString("gemini_key","");
+        if(key.isEmpty()){say("Je n'ai pas encore ma clé Gemini. Ouvre JARVIS et enregistre ta clé API.");updateNotification("Clé Gemini manquante – ouvre JARVIS");return;}
+        updateNotification("Je réfléchis à ta demande…");
+        aiExecutor.execute(()->{
+            HttpURLConnection conn=null;
+            try{
+                URL url=new URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent");
+                conn=(HttpURLConnection)url.openConnection();
+                conn.setRequestMethod("POST");conn.setConnectTimeout(15000);conn.setReadTimeout(30000);
+                conn.setRequestProperty("Content-Type","application/json");conn.setRequestProperty("x-goog-api-key",key);conn.setDoOutput(true);
+                JSONObject body=new JSONObject();
+                body.put("systemInstruction",new JSONObject().put("parts",new JSONArray().put(new JSONObject().put("text","Tu es JARVIS, un assistant personnel. Réponds en français, naturellement et brièvement. Pour une action sur le téléphone, explique si elle nécessite que l'application soit ouverte."))));
+                body.put("contents",new JSONArray().put(new JSONObject().put("role","user").put("parts",new JSONArray().put(new JSONObject().put("text",question)))));
+                byte[] data=body.toString().getBytes("UTF-8");
+                try(OutputStream os=conn.getOutputStream()){os.write(data);}
+                int code=conn.getResponseCode();
+                java.io.InputStream stream=code>=200&&code<300?conn.getInputStream():conn.getErrorStream();
+                StringBuilder out=new StringBuilder();
+                try(BufferedReader br=new BufferedReader(new InputStreamReader(stream,"UTF-8"))){String line;while((line=br.readLine())!=null)out.append(line);}
+                if(code<200||code>=300)throw new Exception("Erreur Gemini "+code);
+                JSONObject result=new JSONObject(out.toString());
+                JSONArray parts=result.getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts");
+                StringBuilder answer=new StringBuilder();
+                for(int i=0;i<parts.length();i++)if(!parts.getJSONObject(i).optBoolean("thought",false))answer.append(parts.getJSONObject(i).optString("text",""));
+                String response=answer.toString().trim();
+                if(response.isEmpty())throw new Exception("Réponse vide");
+                handler.post(()->{updateNotification("JARVIS a répondu");say(response);});
+            }catch(Exception e){
+                String msg=e.getMessage()==null?"Erreur réseau":e.getMessage();
+                handler.post(()->{updateNotification("Impossible de joindre l'IA – ouvre JARVIS");say("Je n'arrive pas à obtenir une réponse pour le moment. "+msg);});
+            }finally{if(conn!=null)conn.disconnect();}
+        });
     }
     private void showCommandNotification(String command){
         Intent open=new Intent(this,MainActivity.class).putExtra("jarvis_command",command).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -170,6 +216,7 @@ public class JarvisWakeService extends Service {
     @Override public void onDestroy(){
         destroyed=true;
         handler.removeCallbacksAndMessages(null);
+        aiExecutor.shutdownNow();
         if(recognizer!=null){ try{recognizer.destroy();}catch(Exception ignored){} recognizer=null; }
         if(tts!=null){tts.stop();tts.shutdown();tts=null;}
         stopForeground(true); super.onDestroy();
