@@ -194,7 +194,6 @@ public class MainActivity extends Activity {
         if (requestCode == REQUEST_MIC) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                 startWakeService();
-                if (requestCode == REQUEST_MIC) launchSpeech();
             } else sendVoiceResult("");
         }
     }
