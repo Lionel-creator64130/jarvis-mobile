@@ -30,6 +30,7 @@ public class JarvisWakeService extends Service {
     private TextToSpeech tts;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private boolean listening=false;
+    private boolean destroyed=false;
     private boolean waitingForCommand=false;
     private long waitingUntil=0;
     private final Map<String,String> apps=new HashMap<>();
@@ -165,8 +166,9 @@ public class JarvisWakeService extends Service {
     }
     private void say(String text){ if(tts!=null) tts.speak(text,TextToSpeech.QUEUE_FLUSH,null,"jarvis-"+System.currentTimeMillis()); }
     private void updateNotification(String text){ getSystemService(NotificationManager.class).notify(NOTIFICATION_ID,notification(text)); }
-    private void scheduleRestart(long delay){ handler.postDelayed(()->{ listening=false; if(!isStopped())startListening(); },delay); }
+    private void scheduleRestart(long delay){ handler.postDelayed(()->{ listening=false; if(!destroyed)startListening(); },delay); }
     @Override public void onDestroy(){
+        destroyed=true;
         handler.removeCallbacksAndMessages(null);
         if(recognizer!=null){ try{recognizer.destroy();}catch(Exception ignored){} recognizer=null; }
         if(tts!=null){tts.stop();tts.shutdown();tts=null;}
